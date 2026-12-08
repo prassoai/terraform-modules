@@ -118,6 +118,7 @@ resource "google_project_iam_custom_role" "vm_lifecycle" {
     "compute.instances.start",             # start a stopped VM
     "compute.instances.stop",              # stop a VM before imaging
     "compute.instances.suspend",           # suspend a VM (sleep)
+    "compute.reservations.list",           # list reservations, to place VMs where one has an unused slot
     "compute.subnetworks.use",             # attach the VM NIC to a subnetwork (same project; cross-project via network_user)
     "compute.zoneOperations.get",          # poll zonal operations
 

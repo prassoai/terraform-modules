@@ -77,6 +77,8 @@ resource "google_project_iam_custom_role" "quota_user" {
   role_id     = "murmurLogQuota_${replace(var.name, "-", "_")}"
   title       = "${var.name} log query quota"
   permissions = ["serviceusage.services.use"]
+
+  depends_on = [google_project_service.reader]
 }
 
 resource "google_project_iam_member" "quota_user" {

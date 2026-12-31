@@ -63,6 +63,8 @@ run "reader_trust_and_catalog_match" {
       yamldecode(output.log_connection_yaml).cloudwatch.oidcConfig == yamldecode(output.oidc_config_yaml).name &&
       yamldecode(output.log_source_yaml).connection == yamldecode(output.log_connection_yaml).name &&
       one(yamldecode(output.log_source_yaml).cloudwatch.logGroups) == "/apps/payments" &&
+      yamldecode(output.log_source_yaml).workspaceUse.scope == "WORKSPACE_USE_SCOPE_SELECTED" &&
+      yamldecode(output.oidc_config_yaml).workspaceUse.scope == "WORKSPACE_USE_SCOPE_SELECTED" &&
       one(yamldecode(output.log_source_yaml).workspaceUse.workspaces) == "payments" &&
       one(one(yamldecode(output.oidc_config_yaml).grants).users) == "service-profile:watchdog" &&
       one(one(yamldecode(output.log_source_yaml).grants).inline.permissions) == "log-source.use"

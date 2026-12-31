@@ -2,7 +2,7 @@ locals {
   issuer  = "${var.issuer_base_url}/agents/${var.tenant_id}"
   subject = "service_profile/${var.tenant_id}/${var.service_profile}"
   workspace_use = {
-    scope      = "WORKSPACE_USE_cloudLogging = { logViews = [var.log_view] }_SELECTED"
+    scope      = "WORKSPACE_USE_SCOPE_SELECTED"
     workspaces = [var.workspace]
   }
   grant_user = "service-profile:${var.service_profile}"

@@ -30,7 +30,9 @@ The module creates a dedicated workload identity pool, provider, and service
 account in `project_id`. It trusts the tenant's **Agents** issuer, uses the
 provider URL as the audience, and requires the exact service-profile subject,
 workspace, and OIDC config name. Only the matching federated principal can
-impersonate this service account through the module's IAM binding.
+impersonate this service account through the module's IAM binding. The full
+subject `service_profile/TENANT_ID/SERVICE_PROFILE` must fit Google's
+127-character limit.
 
 The service account gets `roles/logging.viewAccessor` with an exact
 `resource.name` condition for the specified view. The view may be in a

@@ -68,6 +68,8 @@ run "reader_trust_and_catalog_match" {
       yamldecode(output.log_connection_yaml).cloudLogging.oidcConfig == yamldecode(output.oidc_config_yaml).name &&
       yamldecode(output.log_source_yaml).connection == yamldecode(output.log_connection_yaml).name &&
       one(yamldecode(output.log_source_yaml).cloudLogging.logViews) == "projects/logs-project/locations/global/buckets/payments/views/errors" &&
+      yamldecode(output.log_source_yaml).workspaceUse.scope == "WORKSPACE_USE_SCOPE_SELECTED" &&
+      yamldecode(output.oidc_config_yaml).workspaceUse.scope == "WORKSPACE_USE_SCOPE_SELECTED" &&
       one(yamldecode(output.log_source_yaml).workspaceUse.workspaces) == "payments" &&
       one(one(yamldecode(output.log_source_yaml).grants).users) == "service-profile:watchdog"
     )
@@ -89,4 +91,19 @@ run "reject_reserved_catalog_name" {
     name = "murmur-payments"
   }
   expect_failures = [var.name]
+}
+
+run "reject_subject_over_google_limit" {
+  command = plan
+  variables {
+    service_profile = replace(format("%095d", 0), "0", "a")
+  }
+  expect_failures = [google_iam_workload_identity_pool_provider.reader]
+}
+
+run "accept_subject_at_google_limit" {
+  command = plan
+  variables {
+    service_profile = replace(format("%094d", 0), "0", "a")
+  }
 }

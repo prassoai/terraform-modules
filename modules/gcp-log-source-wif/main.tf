@@ -35,6 +35,13 @@ resource "google_iam_workload_identity_pool_provider" "reader" {
     issuer_uri        = local.issuer
     allowed_audiences = [local.audience]
   }
+
+  lifecycle {
+    precondition {
+      condition     = length(local.subject) <= 127
+      error_message = "The full Google subject service_profile/TENANT_ID/SERVICE_PROFILE must be at most 127 characters; shorten service_profile."
+    }
+  }
 }
 
 resource "google_service_account" "reader" {

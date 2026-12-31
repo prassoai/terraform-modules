@@ -3,7 +3,7 @@ locals {
   subject = "service_profile/${var.tenant_id}/${var.service_profile}"
   workspace_use = {
     scope      = "WORKSPACE_USE_SCOPE_SELECTED"
-    workspaces = [var.workspace]
+    workspaces = sort(tolist(var.workspaces))
   }
   grant_user = "service-profile:${var.service_profile}"
 }
@@ -43,6 +43,31 @@ output "log_source_yaml" {
     connection   = var.name
     workspaceUse = local.workspace_use
     grants       = [{ users = [local.grant_user], inline = { permissions = ["log-source.use"] } }]
-    cloudLogging = { logViews = [var.log_view] }
+    cloudLogging = { logViews = sort(tolist(var.log_views)) }
   })
+}
+
+output "issuer_url" {
+  description = "Tenant-specific Murmur Agents issuer trusted by the provider."
+  value       = local.issuer
+}
+
+output "oidc_subject" {
+  description = "Exact Owner subject accepted by the workload identity provider."
+  value       = local.subject
+}
+
+output "oidc_audience" {
+  description = "Exact audience accepted by the workload identity provider."
+  value       = local.audience
+}
+
+output "service_account_email" {
+  description = "Email of the service account the log connection impersonates."
+  value       = google_service_account.reader.email
+}
+
+output "workload_identity_provider" {
+  description = "Full workload identity pool provider resource name without the audience prefix."
+  value       = google_iam_workload_identity_pool_provider.reader.name
 }

@@ -3,7 +3,7 @@ locals {
   subject = "service_profile/${var.tenant_id}/${var.service_profile}"
   workspace_use = {
     scope      = "WORKSPACE_USE_SCOPE_SELECTED"
-    workspaces = [var.workspace]
+    workspaces = sort(tolist(var.workspaces))
   }
   grant_user = "service-profile:${var.service_profile}"
 }
@@ -41,11 +41,11 @@ output "log_source_yaml" {
     connection   = var.name
     workspaceUse = local.workspace_use
     grants       = [{ users = [local.grant_user], inline = { permissions = ["log-source.use"] } }]
-    cloudwatch   = { logGroups = [var.log_group_name] }
+    cloudwatch   = { logGroups = sort(tolist(var.log_group_names)) }
   })
 }
 
-output "oidc_provider_url" {
+output "issuer_url" {
   description = "Issuer URL of the IAM OIDC provider used by this role."
   value       = local.issuer
 }
@@ -53,4 +53,19 @@ output "oidc_provider_url" {
 output "oidc_audience" {
   description = "Exact audience to register on the IAM OIDC provider when managing it outside this module."
   value       = local.audience
+}
+
+output "oidc_subject" {
+  description = "Exact Owner subject accepted by the AWS role."
+  value       = local.subject
+}
+
+output "role_arn" {
+  description = "ARN of the role the log connection assumes."
+  value       = aws_iam_role.reader.arn
+}
+
+output "oidc_provider_arn" {
+  description = "ARN of the dedicated or externally managed IAM OIDC provider."
+  value       = local.oidc_provider
 }

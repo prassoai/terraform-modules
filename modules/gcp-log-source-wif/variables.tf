@@ -29,13 +29,13 @@ variable "name" {
   }
 }
 
-variable "workspace" {
-  type        = string
-  description = "Existing Murmur workspace whose agent may use this source."
+variable "workspaces" {
+  type        = set(string)
+  description = "Explicit set of existing Murmur workspaces that may use the reader."
 
   validation {
-    condition     = length(trimspace(var.workspace)) > 0
-    error_message = "workspace must identify one existing Murmur workspace."
+    condition     = length(var.workspaces) > 0 && alltrue([for name in var.workspaces : can(regex("^[a-z][a-z0-9-]{0,62}$", name))])
+    error_message = "Provide at least one workspace name. Each must start with a lowercase letter and contain at most 63 lowercase letters, digits or hyphens."
   }
 }
 
@@ -44,8 +44,8 @@ variable "service_profile" {
   description = "Existing Murmur service profile that owns the agent or is borrowed for its OIDC identity."
 
   validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9-]*$", var.service_profile))
-    error_message = "service_profile must be a single service profile name."
+    condition     = can(regex("^[a-z][a-z0-9-]{0,62}$", var.service_profile))
+    error_message = "service_profile must start with a lowercase letter and contain at most 63 lowercase letters, digits or hyphens."
   }
 }
 
@@ -59,12 +59,18 @@ variable "project_id" {
   }
 }
 
-variable "log_view" {
-  type        = string
-  description = "Full resource name of one existing Cloud Logging view. The view can be in a different project."
+variable "log_views" {
+  type        = set(string)
+  description = "Full resource names of existing Cloud Logging views, which may be in different projects."
 
   validation {
-    condition     = can(regex("^projects/[a-z0-9-]+/locations/[a-z0-9-]+/buckets/[A-Za-z0-9_.-]+/views/[A-Za-z0-9_.-]+$", var.log_view))
-    error_message = "log_view must be projects/PROJECT/locations/LOCATION/buckets/BUCKET/views/VIEW with no wildcards."
+    condition     = length(var.log_views) >= 1 && length(var.log_views) <= 50 && alltrue([for name in var.log_views : can(regex("^projects/[a-z0-9-]+/locations/[a-z0-9-]+/buckets/[A-Za-z0-9_.-]+/views/[A-Za-z0-9_.-]+$", name))])
+    error_message = "Provide 1 to 50 exact log view names in projects/PROJECT/locations/LOCATION/buckets/BUCKET/views/VIEW form."
   }
+}
+
+variable "enable_apis" {
+  type        = bool
+  default     = true
+  description = "Manage API enablement in the federation project. Set false if IAM, IAM Credentials, STS and Logging APIs are enabled outside this module."
 }

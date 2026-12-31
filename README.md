@@ -1,9 +1,8 @@
 # terraform-modules
 
 Shared Terraform modules that Murmur customers run in **their own cloud
-accounts** to onboard onto Murmur. Today these are the Workload Identity
-Federation (WIF) / VM-placement modules a customer applies to let Murmur
-create and manage agent VMs in their GCP project or AWS account.
+accounts** to onboard onto Murmur. The modules set up federated access for
+agent VM placement or for reading logs from selected cloud resources.
 
 This repository is **private for now** and intended to become **public-readable**
 soon, so everything here is written to be self-contained and safe to share —
@@ -16,8 +15,10 @@ Modules live under `modules/<name>`, one directory per module:
 ```
 terraform-modules/
 └── modules/
-    ├── gcp-wif/   Single-tenant WIF for a customer's GCP project
-    └── aws-wif/   Single-tenant OIDC federation for a customer's AWS account
+    ├── gcp-wif/              GCP VM placement
+    ├── aws-wif/              AWS VM placement
+    ├── gcp-log-source-wif/   One Cloud Logging view
+    └── aws-log-source-wif/   One CloudWatch Logs group
 ```
 
 ## Consuming a module
@@ -68,3 +69,44 @@ moving the `?ref=`.
 |--------|-------|---------|
 | [`gcp-wif`](modules/gcp-wif/) | GCP | Single-tenant WIF pool, provider, service accounts, and IAM that let exactly one Murmur tenant create VMs in the customer's project. |
 | [`aws-wif`](modules/aws-wif/) | AWS | Single-tenant OIDC provider and IAM roles that let exactly one Murmur tenant manage EC2 instances in the customer's account. |
+| [`gcp-log-source-wif`](modules/gcp-log-source-wif/) | GCP | Federated read access to one Cloud Logging view. |
+| [`aws-log-source-wif`](modules/aws-log-source-wif/) | AWS | Federated read access to one CloudWatch Logs group. |
+
+## Install the log catalog records
+
+Both log modules emit an OIDC config, log connection, and log source as YAML.
+Expose them from the root configuration containing `module "log_reader"`.
+
+```hcl
+output "oidc_config_yaml" {
+  value = module.log_reader.oidc_config_yaml
+}
+
+output "log_connection_yaml" {
+  value = module.log_reader.log_connection_yaml
+}
+
+output "log_source_yaml" {
+  value = module.log_reader.log_source_yaml
+}
+```
+
+After applying Terraform, install the records in your Murmur tenant using a
+catalog administrator. Set `source_name` to the module's `name` input.
+
+```sh
+source_name=payments-audit
+terraform output -raw oidc_config_yaml > oidc-config.yaml
+terraform output -raw log_connection_yaml > log-connection.yaml
+terraform output -raw log_source_yaml > log-source.yaml
+
+murmur set oidc-config "$source_name" -f oidc-config.yaml
+murmur set log-connection "$source_name" -f log-connection.yaml
+murmur set log-source "$source_name" -f log-source.yaml
+```
+
+If you manage your Murmur catalog in Git, add the three YAML documents to that
+catalog instead. The workspace and service profile must already exist. From an
+agent in that workspace using the authorized profile and a runtime role that
+allows log queries and OIDC minting, verify the source with
+`murmur logs query payments-audit --since 5m`.
